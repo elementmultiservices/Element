@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { IntakeForm } from "@/components/intake/intake-form";
 import { PageHeader } from "@/components/layout/page-header";
+import { clientMessages } from "@/i18n/client-messages";
 import { toLocale } from "@/i18n/routing";
 import { requireAdmin } from "@/lib/auth/session";
 import { getIntakeSubmission, intakeReference } from "@/lib/intake/queries";
@@ -43,11 +45,14 @@ export default async function AdminIntakeEditPage({ params }: PageProps<"/[local
         ]}
       />
       <div className="max-w-6xl">
-        <IntakeForm
-          taxYears={taxYears}
-          defaults={{ firstName: t0.firstName, lastName: t0.lastName, email: t0.email }}
-          correction={{ id: submission.id, version: submission.correction_count, data: submission.data }}
-        />
+        {/* The admin layout only sends the Admin texts to the browser; the form needs the Intake texts too. */}
+        <NextIntlClientProvider messages={await clientMessages("Admin", "Panel", "Profile", "Upload", "Intake")}>
+          <IntakeForm
+            taxYears={taxYears}
+            defaults={{ firstName: t0.firstName, lastName: t0.lastName, email: t0.email }}
+            correction={{ id: submission.id, version: submission.correction_count, data: submission.data }}
+          />
+        </NextIntlClientProvider>
       </div>
     </>
   );

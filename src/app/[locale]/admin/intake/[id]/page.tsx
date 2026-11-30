@@ -89,7 +89,7 @@ export default async function AdminIntakeDetailPage({ params }: PageProps<"/[loc
           </div>
         }
       />
-      <div className="max-w-4xl space-y-5">
+      <div className="space-y-5">
         {/* Account: who the form belongs to, and how to assign it. */}
         <section aria-labelledby="intake-account" className="space-y-4 rounded-[24px] border border-azure-50 bg-white p-5">
           <div className="flex flex-wrap items-center gap-2">
