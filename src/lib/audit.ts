@@ -75,7 +75,8 @@ export type AuditAction =
   | "intake.reviewed"
   | "intake.reopened"
   | "intake.assigned"
-  | "intake.unassigned";
+  | "intake.unassigned"
+  | "intake.corrected";
 
 export type AuditEntry = {
   actorId: string | null;

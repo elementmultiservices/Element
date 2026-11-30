@@ -6,12 +6,14 @@ import { getUser } from "@/lib/admin/queries";
 import { audit } from "@/lib/audit";
 import { requireAdmin, type SessionContext } from "@/lib/auth/session";
 import { DEFAULT_QUOTA_BYTES } from "@/lib/files/rules";
-import type { FormState } from "@/lib/forms";
+import type { ErrorKey, FormState } from "@/lib/forms";
 import { linkIdLast4 } from "@/lib/intake/link";
+import { intakeDataSchema, intakeErrorsFrom, normalizeIntakeData, taxYearOptions, type IntakeData, type IntakeErrorKey } from "@/lib/intake/schema";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { requestMeta } from "@/lib/security/request-meta";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/lib/supabase/database.types";
 import { idSchema } from "@/lib/validation/admin";
 
 async function setReviewed(formData: FormData, reviewed: boolean): Promise<FormState<never>> {
@@ -184,4 +186,85 @@ export async function unassignIntakeAction(_prev: Result, formData: FormData): P
 
   await audit({ actorId: g.session.userId, action: "intake.unassigned", targetType: "intake", targetId: submission.id, metadata: { from: submission.owner_id } });
   return { status: "success" };
+}
+
+// ---------------------------------------------------------------------------
+// Corrections. Staff may fix the answers of a submitted form. The signatures,
+// the face photo and the documents are never changed; the answers as they
+// were before each correction are kept in intake_corrections, with who, when,
+// why and which fields changed (paths only, never the values).
+// ---------------------------------------------------------------------------
+export type IntakeCorrectionResult =
+  | { status: "success"; changed: number }
+  | { status: "error"; error: ErrorKey; fields?: Record<string, IntakeErrorKey> };
+
+const correctionSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(0),
+  note: z.string().trim().max(500).default(""),
+  data: z.unknown(),
+});
+
+/** Paths of the answers that differ (at most three levels deep, e.g. `dependents.0.ssn`). */
+function changedPaths(before: unknown, after: unknown, path: string[] = [], out = new Set<string>()): Set<string> {
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+  if (path.length >= 3 || !isObj(before) || !isObj(after) || Array.isArray(before) !== Array.isArray(after)) {
+    if (JSON.stringify(before ?? null) !== JSON.stringify(after ?? null)) out.add(path.join(".") || "data");
+    return out;
+  }
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) changedPaths(before[key], after[key], [...path, key], out);
+  return out;
+}
+
+export async function correctIntakeAction(input: { id: string; version: number; note?: string; data: unknown }): Promise<IntakeCorrectionResult> {
+  const session = await requireAdmin();
+  if (!(await rateLimit("adminActionUser", session.userId)).success) return { status: "error", error: "rateLimited" };
+  const parsed = correctionSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", error: "notFound" };
+  const { id, version, note } = parsed.data;
+
+  const admin = createAdminClient();
+  const { data: current } = await admin.from("intake_submissions").select("id, data, tax_year, correction_count").eq("id", id).maybeSingle();
+  if (!current) return { status: "error", error: "notFound" };
+  if (current.correction_count !== version) return { status: "error", error: "intakeCorrectionConflict" };
+
+  const data = intakeDataSchema.safeParse(parsed.data.data);
+  if (!data.success) return { status: "error", error: "intakeCorrectionInvalid", fields: intakeErrorsFrom(data.error) };
+  const answers = data.data;
+  // The year may stay as it was even if it is no longer offered to new forms.
+  if (answers.taxYear !== current.tax_year && !taxYearOptions().includes(answers.taxYear)) {
+    return { status: "error", error: "intakeCorrectionInvalid", fields: { taxYear: "choose" } };
+  }
+
+  const previous = normalizeIntakeData(current.data as IntakeData);
+  const changed = [...changedPaths(previous, answers)].slice(0, 100);
+  if (changed.length === 0) return { status: "success", changed: 0 };
+
+  const fullName = (p: { firstName: string; middleInitial: string; lastName: string }) => [p.firstName, p.middleInitial, p.lastName].filter(Boolean).join(" ");
+  const { data: newVersion, error } = await admin.rpc("admin_correct_intake", {
+    p_id: id,
+    p_version: version,
+    p_data: answers as unknown as Json,
+    p_taxpayer_name: fullName(answers.taxpayer),
+    p_filing_status: answers.filingStatus,
+    p_tax_year: answers.taxYear,
+    p_contact_email: answers.taxpayer.email.toLowerCase(),
+    p_changed_fields: changed,
+    p_note: note,
+    p_actor: session.userId,
+  });
+  if (error) {
+    console.error(`[intake] correction failed: ${error.code}`);
+    return { status: "error", error: "generic" };
+  }
+  if (newVersion === null) return { status: "error", error: "intakeCorrectionConflict" };
+
+  await audit({
+    actorId: session.userId,
+    action: "intake.corrected",
+    targetType: "intake",
+    targetId: id,
+    metadata: { version: newVersion, fields: changed.slice(0, 30), note: Boolean(note) },
+  });
+  return { status: "success", changed: changed.length };
 }

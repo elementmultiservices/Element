@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Info, Loader2, Plus, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Info, Loader2, Plus, Save, Send, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { correctIntakeAction } from "@/actions/admin-intake";
 import { Wordmark } from "@/components/brand/wordmark";
 import { putWithProgress } from "@/components/files/upload-form";
 import { FormAlert } from "@/components/forms/form-alert";
@@ -17,6 +19,7 @@ import {
   ScheduleCEditor,
   ScheduleEEditor,
   withoutKeys,
+  type Json,
   type JsonObj,
 } from "@/components/intake/schedule-sheets";
 import { SignaturePad, type SignatureLabels } from "@/components/intake/signature-pad";
@@ -54,6 +57,7 @@ import {
   REFUND_METHODS,
   RELATIONSHIPS,
   type DocType,
+  type IntakeData,
   type IntakeErrorKey,
   type SignatureMethod,
 } from "@/lib/intake/schema";
@@ -227,7 +231,7 @@ const formatPhone = (v: string) => {
 /** "Not sure" filers answer the marital status instead of "are you married?". */
 const marriedOf = (raw: Pick<Raw, "filingStatus" | "maritalStatus">) => (raw.filingStatus === "unsure" ? marriedFrom(raw.maritalStatus) : "");
 
-function toPayload(raw: Raw) {
+export function toPayload(raw: Raw) {
   const { refund } = raw;
   const married = marriedOf(raw);
   const spouse = needsSpouse(raw.filingStatus, married);
@@ -249,6 +253,90 @@ function toPayload(raw: Raw) {
   };
 }
 
+/** A blank form (the taxpayer name and email prefilled). */
+export function blankRaw(taxYear: number, locale: string, defaults: { firstName: string; lastName: string; email: string }): Raw {
+  return {
+  taxYear: String(taxYear),
+  preferredLanguage: locale === "es" ? "es" : "en",
+  taxpayer: {
+    ...emptyPerson(),
+    firstName: defaults.firstName,
+    lastName: defaults.lastName,
+    email: defaults.email,
+    workPhone: "",
+    street: "",
+    apt: "",
+    city: "",
+    state: "NY",
+    zip: "",
+  },
+  county: "",
+  multiState: "",
+  statesDetail: "",
+  housing: "",
+  filingStatus: "",
+  maritalStatus: "",
+  spouseDeathYear: "",
+  spouse: emptyPerson(),
+  deceasedSpouse: { firstName: "", middleInitial: "", lastName: "", ssn: "", dob: "", dateOfDeath: "" },
+  hasDependents: "",
+  dependents: [],
+  income: [],
+  incomeDetails: { w2Employers: "", tipsOvertime: "", keepsRecords: "", necIsBusiness: "", kIsBusiness: "" },
+  businessDescription: "",
+  otherIncome: "",
+  deductions: [],
+  childcare: [],
+  estimatedDetails: "",
+  questions: Object.fromEntries(QUESTIONS.map((q) => [q, ""])),
+  questionDetails: Object.fromEntries(QUESTIONS.map((q) => [q, ""])),
+  dueDiligence: { homeCost: "", childResidence: "", creditDisallowed: "", disallowedYear: "" },
+  refund: { method: "", bankName: "", routing: "", account: "", accountType: "" },
+  priorReturn: "",
+  otherStateLastYear: "",
+  authorizedPerson: "",
+  referral: "",
+  referralOther: "",
+  notes: "",
+  businesses: [],
+  scheduleCShared: emptyScheduleCShared(),
+  scheduleE: emptyScheduleE(),
+  };
+}
+
+/** Stored values as form strings (numbers become text), with React keys on list rows. */
+function toRawJson(value: unknown): Json {
+  if (Array.isArray(value)) return value.map((v) => (typeof v === "object" && v !== null ? { key: crypto.randomUUID(), ...(toRawJson(v) as JsonObj) } : String(v ?? ""))) as Json;
+  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, toRawJson(v)]));
+  return value === null || value === undefined ? "" : String(value);
+}
+/** The template with every stored value laid over it (lists come from the stored answers). */
+function overlay(template: Json, stored: Json | undefined): Json {
+  if (stored === undefined) return template;
+  if (typeof template === "string" || Array.isArray(template) || typeof stored === "string" || Array.isArray(stored)) return stored;
+  const out: JsonObj = { ...stored };
+  for (const [k, v] of Object.entries(template)) out[k] = overlay(v, stored[k]);
+  return out;
+}
+
+/** The form state of answers already submitted (for staff corrections). */
+export function rawFromData(data: IntakeData, base: Raw): Raw {
+  const d = toRawJson(data) as JsonObj;
+  const filled = overlay({ ...(base as unknown as JsonObj), businesses: [], scheduleE: base.scheduleE } as JsonObj, {
+    ...d,
+    spouse: data.spouse ? d.spouse : (base.spouse as unknown as JsonObj),
+    deceasedSpouse: data.deceasedSpouse ? d.deceasedSpouse : (base.deceasedSpouse as unknown as JsonObj),
+    scheduleE: data.scheduleE ? d.scheduleE : base.scheduleE,
+  } as JsonObj) as unknown as Raw;
+  const e = filled.scheduleE;
+  return {
+    ...filled,
+    refund: { ...base.refund, ...(d.refund as JsonObj) } as Raw["refund"],
+    businesses: ((d.businesses as JsonObj[]) ?? []).map((b) => overlay(emptyBusiness(), b) as JsonObj),
+    scheduleE: { ...e, properties: ((e.properties as JsonObj[]) ?? []).map((p) => overlay(emptyPropertyRow(), p) as JsonObj) },
+  };
+}
+
 function stepOf(path: string): Step {
   const head = path.split(".")[0] ?? "";
   return STEPS.find((s) => STEP_FIELDS[s].includes(head)) ?? "you";
@@ -264,12 +352,20 @@ export function IntakeForm({
   taxYears,
   defaults,
   draftToken,
+  correction,
 }: {
   taxYears: number[];
   defaults: { firstName: string; lastName: string; email: string };
   draftToken?: string;
+  /**
+   * Staff correction of a submitted form: the answers open prefilled, the
+   * signature and documents steps are left out and saving replaces the
+   * answers (the previous version is kept on the server).
+   */
+  correction?: { id: string; version: number; data: IntakeData };
 }) {
   const t = useTranslations("Intake");
+  const tRoot = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const isPublic = Boolean(draftToken);
@@ -293,53 +389,11 @@ export function IntakeForm({
   const topRef = useRef<HTMLDivElement>(null);
 
   const [step, setStep] = useState<Step>("you");
-  const [raw, setRaw] = useState<Raw>(() => ({
-    taxYear: String(taxYears[0]),
-    preferredLanguage: locale === "es" ? "es" : "en",
-    taxpayer: {
-      ...emptyPerson(),
-      firstName: defaults.firstName,
-      lastName: defaults.lastName,
-      email: defaults.email,
-      workPhone: "",
-      street: "",
-      apt: "",
-      city: "",
-      state: "NY",
-      zip: "",
-    },
-    county: "",
-    multiState: "",
-    statesDetail: "",
-    housing: "",
-    filingStatus: "",
-    maritalStatus: "",
-    spouseDeathYear: "",
-    spouse: emptyPerson(),
-    deceasedSpouse: { firstName: "", middleInitial: "", lastName: "", ssn: "", dob: "", dateOfDeath: "" },
-    hasDependents: "",
-    dependents: [],
-    income: [],
-    incomeDetails: { w2Employers: "", tipsOvertime: "", keepsRecords: "", necIsBusiness: "", kIsBusiness: "" },
-    businessDescription: "",
-    otherIncome: "",
-    deductions: [],
-    childcare: [],
-    estimatedDetails: "",
-    questions: Object.fromEntries(QUESTIONS.map((q) => [q, ""])),
-    questionDetails: Object.fromEntries(QUESTIONS.map((q) => [q, ""])),
-    dueDiligence: { homeCost: "", childResidence: "", creditDisallowed: "", disallowedYear: "" },
-    refund: { method: "", bankName: "", routing: "", account: "", accountType: "" },
-    priorReturn: "",
-    otherStateLastYear: "",
-    authorizedPerson: "",
-    referral: "",
-    referralOther: "",
-    notes: "",
-    businesses: [],
-    scheduleCShared: emptyScheduleCShared(),
-    scheduleE: emptyScheduleE(),
-  }));
+  const [raw, setRaw] = useState<Raw>(() => {
+    const blank = blankRaw(taxYears[0]!, locale, defaults);
+    return correction ? rawFromData(correction.data, blank) : blank;
+  });
+  const [note, setNote] = useState("");
   const [signing, setSigning] = useState<Signing>({
     consent: false,
     pub135: false,
@@ -359,8 +413,11 @@ export function IntakeForm({
   const scheduleC = needsScheduleC(raw);
   const scheduleE = needsScheduleE(raw);
   /** Schedule C and E steps only appear when the income answers call for them. */
-  const activeSteps = STEPS.filter((s) => (s !== "business" || scheduleC) && (s !== "rental" || scheduleE));
+  const activeSteps = STEPS.filter(
+    (s) => (s !== "business" || scheduleC) && (s !== "rental" || scheduleE) && (!correction || (s !== "sign" && s !== "documents")),
+  );
   const stepIndex = activeSteps.indexOf(step);
+  const lastStep = stepIndex === activeSteps.length - 1;
   const spouseShown = needsSpouse(raw.filingStatus, marriedOf(raw));
   const bi = (b: Bi) => pick(b, locale);
   const year = Number(raw.taxYear);
@@ -401,8 +458,8 @@ export function IntakeForm({
   /** Full validation; returns the errors that belong to `only` (or all). */
   function validate(only?: Step): Record<string, IntakeErrorKey> {
     const data = intakeDataSchema.safeParse(toPayload(raw));
-    const sign = intakeSigningSchema.safeParse({ filingStatus: raw.filingStatus || "single", ...signing });
-    const all = { ...(data.success ? {} : intakeErrorsFrom(data.error)), ...(sign.success ? {} : intakeErrorsFrom(sign.error)) };
+    const sign = correction ? null : intakeSigningSchema.safeParse({ filingStatus: raw.filingStatus || "single", ...signing });
+    const all = { ...(data.success ? {} : intakeErrorsFrom(data.error)), ...(!sign || sign.success ? {} : intakeErrorsFrom(sign.error)) };
     if (!only) return all;
     return Object.fromEntries(Object.entries(all).filter(([path]) => stepOf(path) === only));
   }
@@ -495,6 +552,42 @@ export function IntakeForm({
     setUploads((list) => list.filter((u) => u.key !== item.key));
     if (item.id && item.status !== "error") {
       await send(`/api/intake/uploads/${item.id}`, "DELETE").catch(() => undefined);
+    }
+  }
+
+  // ------------------------------------------------------------- correction
+  async function onSaveCorrection() {
+    if (!correction) return;
+    const found = validate();
+    setErrors(found);
+    const paths = Object.keys(found);
+    if (paths.length > 0) {
+      setFormError(t("errors.fixErrors"));
+      setStep(stepOf(paths[0]!));
+      scrollTop();
+      return;
+    }
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      const res = await correctIntakeAction({ id: correction.id, version: correction.version, note, data: toPayload(raw) });
+      if (res.status === "success") {
+        setDirty(false);
+        toast.success(res.changed > 0 ? t("correction.saved", { count: res.changed }) : t("correction.noChanges"));
+        router.push(`/admin/intake/${correction.id}`);
+        router.refresh();
+        return;
+      }
+      if (res.fields && Object.keys(res.fields).length > 0) {
+        setErrors(res.fields);
+        setStep(stepOf(Object.keys(res.fields)[0]!));
+      }
+      setFormError(tRoot(`Errors.${res.error}`));
+      scrollTop();
+    } catch {
+      setFormError(t("errors.generic"));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -821,7 +914,7 @@ export function IntakeForm({
       <div className="flex flex-col gap-4 rounded-[24px] bg-[linear-gradient(180deg,#050D29_0%,#0B1A44_100%)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <Wordmark inverted className="h-9" />
         <div className="sm:text-right">
-          <p className="font-semibold text-white">{t("new.title")}</p>
+          <p className="font-semibold text-white">{correction ? t("correction.title") : t("new.title")}</p>
           <p className="text-sm text-azure-300">{t("pdf.packageParts")}</p>
         </div>
       </div>
@@ -837,6 +930,7 @@ export function IntakeForm({
         ))}
       </ol>
 
+      {correction ? <FormAlert variant="info">{t("correction.intro")}</FormAlert> : null}
       {formError ? <FormAlert variant="error">{formError}</FormAlert> : null}
 
       {/* 1 · Taxpayer --------------------------------------------------- */}
@@ -1444,6 +1538,14 @@ export function IntakeForm({
         </>
       ) : null}
 
+      {correction && lastStep ? (
+        <section className="space-y-2 rounded-[24px] border border-warning/30 bg-warning-bg p-5">
+          <Label htmlFor={`${ids}-correction-note`}>{t("correction.noteLabel")}</Label>
+          <Textarea id={`${ids}-correction-note`} value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)} placeholder={t("correction.notePlaceholder")} />
+          <p className="text-sm text-muted-foreground">{t("correction.noteHint")}</p>
+        </section>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         {stepIndex > 0 ? (
           <Button type="button" variant="outline" onClick={() => go(activeSteps[stepIndex - 1]!)} disabled={submitting}>
@@ -1453,7 +1555,12 @@ export function IntakeForm({
         ) : (
           <span />
         )}
-        {step === "documents" ? (
+        {correction && lastStep ? (
+          <Button type="button" size="lg" onClick={() => void onSaveCorrection()} disabled={submitting}>
+            {submitting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Save aria-hidden="true" />}
+            {submitting ? t("correction.saving") : t("correction.save")}
+          </Button>
+        ) : step === "documents" ? (
           <Button type="button" size="lg" onClick={() => void onSubmit()} disabled={submitting || uploadsBusy}>
             {submitting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
             {submitting ? t("nav.submitting") : uploads.some((u) => u.status === "ready") ? t("nav.submit") : t("nav.submitWithout")}

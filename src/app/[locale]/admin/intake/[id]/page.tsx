@@ -4,7 +4,9 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { FormAlert } from "@/components/forms/form-alert";
 import { IntakeDetail, IntakePdfButtons } from "@/components/intake/intake-detail";
 import { PageHeader } from "@/components/layout/page-header";
+import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { getUser, userDisplayName, userLabels, userOptions, type AdminUserRow } from "@/lib/admin/queries";
@@ -38,8 +40,13 @@ export default async function AdminIntakeDetailPage({ params }: PageProps<"/[loc
 
   // The account that uses the email typed in the form, if any (it may not be the owner).
   const { data: matchId } = await createAdminClient().rpc("auth_user_id_by_email", { p_email: contactEmail });
+  const { data: corrections } = await supabase
+    .from("intake_corrections")
+    .select("id, version, changed_fields, note, corrected_by, created_at")
+    .eq("submission_id", submission.id)
+    .order("version", { ascending: false });
   const [labels, account, match, options] = await Promise.all([
-    userLabels(supabase, [submission.owner_id, submission.reviewed_by, submission.assigned_by]),
+    userLabels(supabase, [submission.owner_id, submission.reviewed_by, submission.assigned_by, ...(corrections ?? []).map((c) => c.corrected_by)]),
     submission.owner_id ? getUser(supabase, submission.owner_id) : Promise.resolve(null),
     matchId && matchId !== submission.owner_id ? getUser(supabase, matchId) : Promise.resolve(null),
     userOptions(supabase),
@@ -70,7 +77,17 @@ export default async function AdminIntakeDetailPage({ params }: PageProps<"/[loc
           { label: t("Panel.admin.intake"), href: "/admin/intake" },
           { label: reference },
         ]}
-        actions={<IntakePdfButtons id={submission.id} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/intake/${submission.id}/edit`}>
+                <Pencil aria-hidden="true" />
+                {t("Admin.intake.correct")}
+              </Link>
+            </Button>
+            <IntakePdfButtons id={submission.id} />
+          </div>
+        }
       />
       <div className="max-w-4xl space-y-5">
         {/* Account: who the form belongs to, and how to assign it. */}
@@ -174,6 +191,33 @@ export default async function AdminIntakeDetailPage({ params }: PageProps<"/[loc
               {t("Admin.intake.idMismatchAction")}
             </Link>
           </FormAlert>
+        ) : null}
+        {corrections && corrections.length > 0 ? (
+          <section aria-labelledby="intake-corrections" className="space-y-3 rounded-[24px] border border-warning/30 bg-warning-bg p-5">
+            <h2 id="intake-corrections" className="font-semibold text-ink">
+              {t("Admin.intake.history")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("Admin.intake.signedOriginal")}</p>
+            <ol className="space-y-3 text-sm">
+              {corrections.map((c) => (
+                <li key={c.id} className="space-y-1 rounded-2xl bg-white p-3">
+                  <p className="font-medium text-ink">
+                    {t("Admin.intake.historyItem", {
+                      version: c.version,
+                      name: userDisplayName(c.corrected_by ? labels.get(c.corrected_by) : undefined, t("Admin.common.unknownUser")),
+                      date: format.dateTime(new Date(c.created_at), "short"),
+                    })}
+                  </p>
+                  {c.changed_fields.length > 0 ? (
+                    <p className="break-words text-muted-foreground">
+                      {t("Admin.intake.historyFields", { count: c.changed_fields.length, fields: c.changed_fields.slice(0, 12).join(", ") + (c.changed_fields.length > 12 ? "…" : "") })}
+                    </p>
+                  ) : null}
+                  {c.note ? <p className="whitespace-pre-line text-graphite">{c.note}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </section>
         ) : null}
         <IntakeDetail submission={submission} uploads={uploads} full />
       </div>

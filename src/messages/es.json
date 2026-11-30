@@ -585,7 +585,9 @@
     "codeInvalid": "El código es incorrecto o ya venció. Solicite uno nuevo si es necesario.",
     "userInactive": "Esta cuenta está desactivada. Actívela antes de forzar el cambio de contraseña.",
     "intakeAssignInvalid": "Elige una cuenta de cliente activa.",
-    "intakeAssignConflict": "Alguien cambió la cuenta de este formulario mientras tanto. Recarga la página e inténtalo de nuevo."
+    "intakeAssignConflict": "Alguien cambió la cuenta de este formulario mientras tanto. Recarga la página e inténtalo de nuevo.",
+    "intakeCorrectionConflict": "Otra persona corrigió este formulario mientras tanto. Recarga la página para ver su versión e inténtalo de nuevo.",
+    "intakeCorrectionInvalid": "Revisa los campos marcados antes de guardar la corrección."
   },
   "NotFound": {
     "code": "Error 404",
@@ -1518,7 +1520,15 @@
         "pickerSubmit": "Asignar",
         "last4Match": "coincide con el formulario",
         "last4Differs": "no coincide con el formulario"
-      }
+      },
+      "correct": "Corregir formulario",
+      "correctTitle": "Corregir {name}",
+      "correctDescription": "Edite las respuestas del formulario {reference}. La firma, la foto y los documentos se conservan; la versión anterior queda en el historial.",
+      "correctedBy": "Corregido por {name} · {date}",
+      "history": "Historial de correcciones",
+      "historyItem": "Versión {version} · {name} · {date}",
+      "historyFields": "{count, plural, one {# campo cambiado} other {# campos cambiados}}: {fields}",
+      "signedOriginal": "La firma corresponde a la versión original del formulario."
     }
   },
   "Contact": {
@@ -2848,6 +2858,17 @@
         "file": "No pudimos leer esa imagen. Prueba con una foto JPG o PNG.",
         "unavailable": "No pudimos cargar la verificación de la foto. Actualiza tu navegador o prueba desde otro dispositivo."
       }
+    },
+    "correction": {
+      "title": "Corrección del formulario",
+      "intro": "Está corrigiendo las respuestas de un formulario ya enviado. La firma, la foto y los documentos no cambian, y la versión anterior queda guardada en el historial.",
+      "noteLabel": "Motivo de la corrección (opcional)",
+      "notePlaceholder": "Ej.: el cliente llamó para corregir el número de cuenta bancaria.",
+      "noteHint": "Solo lo ve el personal, en el historial de correcciones.",
+      "save": "Guardar corrección",
+      "saving": "Guardando…",
+      "saved": "{count, plural, one {Corrección guardada (# campo cambiado).} other {Corrección guardada (# campos cambiados).}}",
+      "noChanges": "No había cambios que guardar."
     }
   },
   "BringPage": {

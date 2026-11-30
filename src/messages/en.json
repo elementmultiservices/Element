@@ -585,7 +585,9 @@
     "codeInvalid": "The code is incorrect or has expired. Request a new one if needed.",
     "userInactive": "This account is deactivated. Activate it before forcing a password reset.",
     "intakeAssignInvalid": "Choose an active client account.",
-    "intakeAssignConflict": "Someone changed this form's account in the meantime. Reload the page and try again."
+    "intakeAssignConflict": "Someone changed this form's account in the meantime. Reload the page and try again.",
+    "intakeCorrectionConflict": "Someone else corrected this form in the meantime. Reload the page to see their version and try again.",
+    "intakeCorrectionInvalid": "Check the highlighted fields before saving the correction."
   },
   "NotFound": {
     "code": "Error 404",
@@ -1518,7 +1520,15 @@
         "pickerSubmit": "Assign",
         "last4Match": "matches the form",
         "last4Differs": "differs from the form"
-      }
+      },
+      "correct": "Correct form",
+      "correctTitle": "Correct {name}",
+      "correctDescription": "Edit the answers of form {reference}. The signature, photo and documents are kept; the previous version stays in the history.",
+      "correctedBy": "Corrected by {name} · {date}",
+      "history": "Correction history",
+      "historyItem": "Version {version} · {name} · {date}",
+      "historyFields": "{count, plural, one {# field changed} other {# fields changed}}: {fields}",
+      "signedOriginal": "The signature belongs to the original version of the form."
     }
   },
   "Contact": {
@@ -2848,6 +2858,17 @@
         "file": "We could not read that image. Try a JPG or PNG photo.",
         "unavailable": "We could not load the photo check. Update your browser or try another device."
       }
+    },
+    "correction": {
+      "title": "Form correction",
+      "intro": "You are correcting the answers of a form already submitted. The signature, photo and documents do not change, and the previous version is kept in the history.",
+      "noteLabel": "Reason for the correction (optional)",
+      "notePlaceholder": "E.g. the client called to fix the bank account number.",
+      "noteHint": "Only staff see it, in the correction history.",
+      "save": "Save correction",
+      "saving": "Saving…",
+      "saved": "{count, plural, one {Correction saved (# field changed).} other {Correction saved (# fields changed).}}",
+      "noChanges": "There were no changes to save."
     }
   },
   "BringPage": {

@@ -109,16 +109,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"intake_submissions": {
+                },"intake_corrections": {
                   Row: {
-                    "created_at": string,"data": NonNullable<Json>,"filing_status": string,"id": string,"locale": Database["public"]['Enums']["app_locale"],"owner_id": string | null,"contact_email": string | null,"draft_id": string | null,"face_photo_path": string | null,"assigned_by": string | null,"assigned_at": string | null,"pub135_acknowledged": boolean,"agreement_accepted": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"signature_method": string,"spouse_signature_method": string | null,"signature_path": string,"signed_at": string,"signer_ip": unknown,"signer_name": string,"signer_user_agent": string | null,"spouse_signature_path": string | null,"spouse_signer_name": string | null,"status": string,"tax_year": number,"taxpayer_name": string
+                    "id": string,"submission_id": string,"version": number,"previous_data": NonNullable<Json>,"changed_fields": string[],"note": string | null,"corrected_by": string | null,"created_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"data": NonNullable<Json>,"filing_status": string,"id"?: string,"locale"?: Database["public"]['Enums']["app_locale"],"owner_id"?: string | null,"contact_email"?: string | null,"draft_id"?: string | null,"face_photo_path"?: string | null,"assigned_by"?: string | null,"assigned_at"?: string | null,"pub135_acknowledged"?: boolean,"agreement_accepted"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"signature_method"?: string,"spouse_signature_method"?: string | null,"signature_path": string,"signed_at"?: string,"signer_ip"?: unknown,"signer_name": string,"signer_user_agent"?: string | null,"spouse_signature_path"?: string | null,"spouse_signer_name"?: string | null,"status"?: string,"tax_year": number,"taxpayer_name": string
+                    "id"?: string,"submission_id": string,"version": number,"previous_data": NonNullable<Json>,"changed_fields"?: string[],"note"?: string | null,"corrected_by"?: string | null,"created_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"filing_status"?: string,"id"?: string,"locale"?: Database["public"]['Enums']["app_locale"],"owner_id"?: string | null,"contact_email"?: string | null,"draft_id"?: string | null,"face_photo_path"?: string | null,"assigned_by"?: string | null,"assigned_at"?: string | null,"pub135_acknowledged"?: boolean,"agreement_accepted"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"signature_method"?: string,"spouse_signature_method"?: string | null,"signature_path"?: string,"signed_at"?: string,"signer_ip"?: unknown,"signer_name"?: string,"signer_user_agent"?: string | null,"spouse_signature_path"?: string | null,"spouse_signer_name"?: string | null,"status"?: string,"tax_year"?: number,"taxpayer_name"?: string
+                    "id"?: string,"submission_id"?: string,"version"?: number,"previous_data"?: NonNullable<Json>,"changed_fields"?: string[],"note"?: string | null,"corrected_by"?: string | null,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "intake_corrections_submission_id_fkey"
+      columns: ["submission_id"]
+isOneToOne: false
+      referencedRelation: "intake_submissions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "intake_corrections_corrected_by_fkey"
+      columns: ["corrected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"intake_submissions": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"filing_status": string,"id": string,"locale": Database["public"]['Enums']["app_locale"],"owner_id": string | null,"contact_email": string | null,"draft_id": string | null,"face_photo_path": string | null,"assigned_by": string | null,"assigned_at": string | null,"pub135_acknowledged": boolean,"agreement_accepted": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"signature_method": string,"spouse_signature_method": string | null,"signature_path": string,"signed_at": string,"signer_ip": unknown,"signer_name": string,"signer_user_agent": string | null,"spouse_signature_path": string | null,"spouse_signer_name": string | null,"status": string,"tax_year": number,"taxpayer_name": string,"correction_count": number,"corrected_by": string | null,"corrected_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"filing_status": string,"id"?: string,"locale"?: Database["public"]['Enums']["app_locale"],"owner_id"?: string | null,"contact_email"?: string | null,"draft_id"?: string | null,"face_photo_path"?: string | null,"assigned_by"?: string | null,"assigned_at"?: string | null,"pub135_acknowledged"?: boolean,"agreement_accepted"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"signature_method"?: string,"spouse_signature_method"?: string | null,"signature_path": string,"signed_at"?: string,"signer_ip"?: unknown,"signer_name": string,"signer_user_agent"?: string | null,"spouse_signature_path"?: string | null,"spouse_signer_name"?: string | null,"status"?: string,"tax_year": number,"taxpayer_name": string,"correction_count"?: number,"corrected_by"?: string | null,"corrected_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"filing_status"?: string,"id"?: string,"locale"?: Database["public"]['Enums']["app_locale"],"owner_id"?: string | null,"contact_email"?: string | null,"draft_id"?: string | null,"face_photo_path"?: string | null,"assigned_by"?: string | null,"assigned_at"?: string | null,"pub135_acknowledged"?: boolean,"agreement_accepted"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"signature_method"?: string,"spouse_signature_method"?: string | null,"signature_path"?: string,"signed_at"?: string,"signer_ip"?: unknown,"signer_name"?: string,"signer_user_agent"?: string | null,"spouse_signature_path"?: string | null,"spouse_signer_name"?: string | null,"status"?: string,"tax_year"?: number,"taxpayer_name"?: string,"correction_count"?: number,"corrected_by"?: string | null,"corrected_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -312,7 +338,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_list_categories":
+            "admin_correct_intake":
+{ Args: { "p_id": string,"p_version": number,"p_data": Json,"p_taxpayer_name": string,"p_filing_status": string,"p_tax_year": number,"p_contact_email": string,"p_changed_fields": string[],"p_note": string,"p_actor": string }; Returns: number | null
+                           },
+"admin_list_categories":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"file_count": number,"id": string,"is_archived": boolean,"name_en": string,"name_es": string
             }[]
