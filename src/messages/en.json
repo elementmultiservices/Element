@@ -736,6 +736,30 @@
       "bodyCreated": "A password was created for your Element account. From now on you can also sign in with your email and this password.",
       "cta": "Sign in",
       "ignore": "If you did not make this change, reset your password immediately and contact the administrator."
+    },
+    "intakeNotice": {
+      "subject": "New intake form: {name} ({reference})",
+      "preview": "A client sent the intake form.",
+      "heading": "New intake form",
+      "greeting": "Hello,",
+      "body": "{name} sent the intake form for tax year {year}.\nReference: {reference}\nSent from: {source}\nPreferred language: {language}\nSheets: {sheets}\nDocuments uploaded: {documents}\n\nThe attached PDFs (English and Spanish) hide Social Security and bank account numbers. Open the form in the admin panel to see them in full and to download the documents.",
+      "sourceAccount": "client account",
+      "sourcePublic": "public form (not linked to an account yet)",
+      "sheetsMain": "Client Intake Sheet",
+      "sheetC": "Schedule C ({count})",
+      "sheetE": "Schedule E",
+      "cta": "Open in the admin panel"
+    },
+    "intakeAck": {
+      "subject": "We received your intake form (reference {reference})",
+      "preview": "Thank you for sending your intake form to Element.",
+      "heading": "We received your intake form",
+      "greeting": "Hello {name},",
+      "greetingFallback": "Hello,",
+      "body": "Thank you for sending your intake form for tax year {year}. Your reference is {reference}.\n\nA copy of your form is attached. For your security, Social Security and bank account numbers are hidden in this copy.\n\nWhat's next: we will review your form and contact you to confirm your appointment. Bring the documents listed in the form, or upload them in your account.",
+      "cta": "Go to Element",
+      "ctaAccount": "View my form",
+      "ignore": "If you did not fill out this form, please let us know by calling our office."
     }
   },
   "Files": {

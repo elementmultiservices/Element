@@ -736,6 +736,30 @@
       "bodyCreated": "Se creó una contraseña para su cuenta de Element. Desde ahora también puede iniciar sesión con su correo y esta contraseña.",
       "cta": "Iniciar sesión",
       "ignore": "Si usted no hizo este cambio, restablezca su contraseña de inmediato y comuníquese con el administrador."
+    },
+    "intakeNotice": {
+      "subject": "Nuevo formulario de admisión: {name} ({reference})",
+      "preview": "Un cliente envió el formulario de admisión.",
+      "heading": "Nuevo formulario de admisión",
+      "greeting": "Hola:",
+      "body": "{name} envió el formulario de admisión del año fiscal {year}.\nReferencia: {reference}\nEnviado desde: {source}\nIdioma preferido: {language}\nHojas: {sheets}\nDocumentos subidos: {documents}\n\nLos PDF adjuntos (inglés y español) ocultan los números de Seguro Social y de cuentas bancarias. Abra el formulario en el panel de administración para verlos completos y descargar los documentos.",
+      "sourceAccount": "cuenta del cliente",
+      "sourcePublic": "formulario público (aún sin asignar a una cuenta)",
+      "sheetsMain": "Hoja de admisión",
+      "sheetC": "Anexo C ({count})",
+      "sheetE": "Anexo E",
+      "cta": "Abrir en el panel de administración"
+    },
+    "intakeAck": {
+      "subject": "Recibimos su formulario de admisión (referencia {reference})",
+      "preview": "Gracias por enviar su formulario de admisión a Element.",
+      "heading": "Recibimos su formulario de admisión",
+      "greeting": "Hola, {name}:",
+      "greetingFallback": "Hola:",
+      "body": "Gracias por enviar su formulario de admisión del año fiscal {year}. Su referencia es {reference}.\n\nAdjuntamos una copia de su formulario. Por su seguridad, los números de Seguro Social y de cuentas bancarias aparecen ocultos en esta copia.\n\nPróximos pasos: revisaremos su formulario y nos comunicaremos con usted para confirmar su cita. Traiga los documentos indicados en el formulario o súbalos en su cuenta.",
+      "cta": "Ir a Element",
+      "ctaAccount": "Ver mi formulario",
+      "ignore": "Si usted no llenó este formulario, avísenos llamando a nuestra oficina."
     }
   },
   "Files": {

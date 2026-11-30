@@ -23,6 +23,8 @@ const serverSchema = z.object({
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().default("Element <no-reply@example.com>")),
   CONTACT_INBOX: z.preprocess(emptyToUndefined, z.email().default("contact@example.com")),
+  /** Office inbox that receives a copy of every intake form (English and Spanish PDFs). */
+  INTAKE_INBOX: z.preprocess(emptyToUndefined, z.email().default("info@elementmultiservices.com")),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;

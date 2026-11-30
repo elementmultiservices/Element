@@ -1,6 +1,7 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { sendIntakeEmails } from "@/lib/email/intake-emails";
 import { inspectFile } from "@/lib/files/inspect";
 import { actorColumn, actorFolder, actorId, intakeActor } from "@/lib/intake/actor";
 import { linkIdLast4 } from "@/lib/intake/link";
@@ -58,8 +59,12 @@ function decoy() {
  * until staff assign it, and is guarded against spam with a honeypot, the
  * draft's time trap, reCAPTCHA, per-IP and per-email limits and single use of
  * each draft. A failed reCAPTCHA is reported (not faked) so a person can retry
- * without losing ten minutes of answers. Nothing is emailed to the typed
- * address, so the form cannot be used to send mail to strangers.
+ * without losing ten minutes of answers.
+ *
+ * After the response, a copy is emailed to the office inbox (English and
+ * Spanish) and to the typed address (in the chosen language), with tax IDs
+ * and bank numbers masked. Those same guards (and the per-email limit) keep
+ * the public form from being used to mail strangers in bulk.
  */
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return apiError("forbidden", 403);
@@ -233,6 +238,15 @@ export async function POST(request: NextRequest) {
     },
     meta,
   );
+
+  // Email copies never delay nor fail the submission itself.
+  after(async () => {
+    try {
+      await sendIntakeEmails(submissionId);
+    } catch {
+      console.error("[intake] email copies failed");
+    }
+  });
 
   return apiOk({ id: submissionId, reference: intakeReference(submissionId) }, 201);
 }
