@@ -3,7 +3,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { toLocale } from "@/i18n/routing";
-import { CONTACT_FALLBACK, lines, phoneHrefFor, whatsappHrefFor } from "@/lib/business";
+import { CONTACT_FALLBACK, lines, phoneHrefFor, whatsappDisplayFor, whatsappHrefFor } from "@/lib/business";
 import type { Database } from "@/lib/supabase/database.types";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -14,7 +14,7 @@ export type SiteSettings = Omit<Database["public"]["Tables"]["site_settings"]["R
  * so the public site never breaks because of a missing row.
  */
 export const DEFAULT_SETTINGS: SiteSettings = {
-  phone: "+1 (917) 890-0892",
+  phone: "+1 (917) 475-5014",
   whatsapp: "19178900892",
   email: "",
   address: "2330 Cambreleng Ave, Bronx, NY 10458",
@@ -72,6 +72,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings & { stored: 
 export type SiteContact = {
   phone: string;
   phoneHref: string;
+  whatsapp: string;
   whatsappHref: string;
   email: string;
   address: string;
@@ -90,6 +91,7 @@ export const getSiteContact = cache(async (): Promise<SiteContact> => {
   return {
     phone: s.phone,
     phoneHref: phoneHrefFor(s.phone),
+    whatsapp: whatsappDisplayFor(s.whatsapp),
     whatsappHref: whatsappHrefFor(s.whatsapp),
     email: s.email,
     address: s.address,

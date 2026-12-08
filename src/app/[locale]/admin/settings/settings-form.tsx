@@ -124,7 +124,7 @@ export function SettingsForm({ values, stored }: { values: SettingsValues; store
       {state.status === "error" && state.error ? <FormAlert variant="error">{te(state.error)}</FormAlert> : null}
 
       <Section icon={Phone} title={t("sections.contact.title")} hint={t("sections.contact.hint")}>
-        {field("phone", { type: "tel", placeholder: "+1 (917) 890-0892", maxLength: 40 })}
+        {field("phone", { type: "tel", placeholder: "+1 (917) 475-5014", maxLength: 40 })}
         {field("whatsapp", { type: "tel", placeholder: "19178900892", hint: "whatsapp", maxLength: 20 })}
         {field("email", { type: "email", placeholder: "hola@element…", wide: true, maxLength: 254 })}
       </Section>

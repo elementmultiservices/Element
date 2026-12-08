@@ -107,7 +107,6 @@
     "servicesHeading": "Servicios",
     "elementHeading": "Element",
     "disclaimer": "Element Multiservices prepara declaraciones de impuestos y documentos. No somos un bufete de abogados y no damos asesoría legal. Te entregamos por escrito el precio de nuestros servicios antes de empezar.",
-    "immigrationNotice": "[Aviso legal obligatorio de servicios de asistencia migratoria del Estado de Nueva York: texto exacto validado por un abogado.]",
     "services": {
       "taxes": "Impuestos",
       "itin": "ITIN",
@@ -2050,7 +2049,7 @@
     "office": "Oficina principal",
     "openAllYear": "Abierto todo el año",
     "address": "Dirección",
-    "phone": "Teléfono y WhatsApp",
+    "phone": "Teléfono · llamadas y mensajes",
     "email": "Correo",
     "regular": {
       "label": "HORARIO REGULAR"

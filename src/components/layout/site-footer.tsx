@@ -67,6 +67,13 @@ export async function SiteFooter() {
                 </a>
               </p>
             ) : null}
+            {contact.whatsapp ? (
+              <p>
+                <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  {t("Nav.whatsapp")}: {contact.whatsapp}
+                </a>
+              </p>
+            ) : null}
             {contact.email ? (
               <p>
                 <a href={`mailto:${contact.email}`} className={linkClass}>
@@ -78,9 +85,8 @@ export async function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto max-w-[1240px] space-y-3 px-4 py-8 text-xs leading-relaxed text-azure-100/80 sm:px-6">
+        <div className="mx-auto max-w-[1240px] px-4 py-8 text-xs leading-relaxed text-azure-100/80 sm:px-6">
           <p>{t("Footer.disclaimer")}</p>
-          <p>{t("Footer.immigrationNotice")}</p>
         </div>
       </div>
       <div className="border-t border-white/10">

@@ -107,7 +107,6 @@
     "servicesHeading": "Services",
     "elementHeading": "Element",
     "disclaimer": "Element Multiservices prepares tax returns and documents. We are not a law firm and do not give legal advice. We give you the price of our services in writing before we start.",
-    "immigrationNotice": "[Mandatory New York State immigrant assistance services notice: exact text validated by an attorney.]",
     "services": {
       "taxes": "Taxes",
       "itin": "ITIN",
@@ -2050,7 +2049,7 @@
     "office": "Main office",
     "openAllYear": "Open all year",
     "address": "Address",
-    "phone": "Phone and WhatsApp",
+    "phone": "Phone · calls and texts",
     "email": "Email",
     "regular": {
       "label": "REGULAR HOURS"

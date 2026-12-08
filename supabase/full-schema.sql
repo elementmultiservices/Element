@@ -1950,7 +1950,7 @@ insert into public.site_settings (
   hours_regular_es, hours_regular_en, hours_season_es, hours_season_en,
   announcement_label_es, announcement_label_en, announcement_text_es, announcement_text_en
 ) values (
-  '+1 (917) 890-0892', '19178900892', '', '',
+  '+1 (917) 475-5014', '19178900892', '', '',
   E'Lun – Vie · 10:00 a. m. – 6:00 p. m.\nSábados · con cita\nDomingos · cerrado',
   E'Mon – Fri · 10:00 a.m. – 6:00 p.m.\nSaturday · by appointment\nSunday · closed',
   E'Lun – Sáb · 9:00 a. m. – 8:00 p. m.\nDomingos · con cita',

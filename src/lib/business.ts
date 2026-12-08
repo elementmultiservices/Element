@@ -19,6 +19,14 @@ export function whatsappHrefFor(whatsapp: string): string {
   return digits.length >= 7 ? `https://wa.me/${digits}` : CONTACT_FALLBACK;
 }
 
+/** "19178900892" -> "+1 (917) 890-0892"; other countries -> "+<digits>". */
+export function whatsappDisplayFor(whatsapp: string): string {
+  const digits = whatsapp.replace(/\D/g, "");
+  if (digits.length < 7) return "";
+  const us = /^1(\d{3})(\d{3})(\d{4})$/.exec(digits);
+  return us ? `+1 (${us[1]}) ${us[2]}-${us[3]}` : `+${digits}`;
+}
+
 /** Splits a multi-line field into its non-empty lines. */
 export function lines(value: string): string[] {
   return value
