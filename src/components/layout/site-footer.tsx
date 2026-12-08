@@ -59,7 +59,17 @@ export async function SiteFooter() {
         <div className="col-span-2 md:col-span-1">
           <h2 className={headingClass}>{t("Footer.contactHeading")}</h2>
           <address className="mt-4 space-y-2.5 text-[15px] not-italic text-azure-100">
-            {contact.address ? <p>{contact.address}</p> : null}
+            {contact.address ? (
+              <p>
+                {contact.mapsHref.startsWith("http") ? (
+                  <a href={contact.mapsHref} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    {contact.address}
+                  </a>
+                ) : (
+                  contact.address
+                )}
+              </p>
+            ) : null}
             {contact.phone ? (
               <p>
                 <a href={contact.phoneHref} className={linkClass}>

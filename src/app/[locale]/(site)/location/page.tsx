@@ -78,7 +78,13 @@ export default async function LocationPage({ params }: PageProps<"/[locale]/loca
                   </span>
                   <span className="flex flex-col">
                     <span className="text-xs text-graphite">{t(key)}</span>
-                    <span className="text-base font-medium text-ink">{value}</span>
+                    {key === "address" && contact.mapsHref.startsWith("http") ? (
+                      <a href={contact.mapsHref} target="_blank" rel="noopener noreferrer" className="text-base font-medium text-ink hover:text-electric hover:underline">
+                        {value}
+                      </a>
+                    ) : (
+                      <span className="text-base font-medium text-ink">{value}</span>
+                    )}
                   </span>
                 </p>
               ))}

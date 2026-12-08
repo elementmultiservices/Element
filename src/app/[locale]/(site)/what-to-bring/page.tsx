@@ -149,7 +149,13 @@ export default async function WhatToBringPage({ params }: PageProps<"/[locale]/w
             {contact.address ? (
               <p className="flex items-center gap-2 text-sm text-azure-100">
                 <MapPin aria-hidden="true" className="size-4 shrink-0" />
-                {contact.address}
+                {contact.mapsHref.startsWith("http") ? (
+                  <a href={contact.mapsHref} target="_blank" rel="noopener noreferrer" className="hover:text-white hover:underline">
+                    {contact.address}
+                  </a>
+                ) : (
+                  contact.address
+                )}
               </p>
             ) : null}
           </div>

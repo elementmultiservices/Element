@@ -26,7 +26,13 @@ export async function Location() {
           {contact.address ? (
             <p className="flex gap-3">
               <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-cobalt" />
-              {contact.address}
+              {contact.mapsHref.startsWith("http") ? (
+                <a href={contact.mapsHref} target="_blank" rel="noopener noreferrer" className="hover:text-electric">
+                  {contact.address}
+                </a>
+              ) : (
+                contact.address
+              )}
             </p>
           ) : null}
           {contact.phone ? (
